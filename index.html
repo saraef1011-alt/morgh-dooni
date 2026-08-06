@@ -3,384 +3,626 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-    <title>مرغ دونی | بازی دو نفره آنلاین با چت و قوانین کامل</title>
+    <title>مرغ دونی | نسخه کامل با مودال</title>
+    <script src="/socket.io/socket.io.js"></script>
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        body { background: linear-gradient(135deg, #1e5c2e, #0a2f15); min-height: 100vh; padding: 15px; }
-        .game-container { max-width: 1300px; margin: 0 auto; background: #fffaec; border-radius: 48px; padding: 16px; box-shadow: 0 20px 35px rgba(0,0,0,0.4); }
-        .top-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; background: #ffefc0; padding: 10px 18px; border-radius: 60px; margin-bottom: 20px; }
-        .turn-box { background: #d67e2e; padding: 8px 20px; border-radius: 40px; color: white; font-weight: bold; }
-        .egg-bank { background: #7a4c23; padding: 8px 20px; border-radius: 40px; color: #ffeaac; font-weight: bold; }
-        .emoji-strip { display: flex; gap: 8px; }
-        .emoji-btn, .gif-btn { background: #ffb347; border: none; border-radius: 50px; padding: 6px 14px; font-size: 1.2rem; cursor: pointer; }
-        .players-area { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 20px; }
-        .player-card { background: #fff7e5; border-radius: 36px; padding: 15px; border: 2px solid #fdcc8a; transition: all 0.1s; }
-        .player-card.current-turn { border: 4px solid #2ecc71; background: #fffef7; box-shadow: 0 0 0 3px #f1c40f; }
-        .player-name { font-size: 1.3rem; font-weight: bold; display: flex; justify-content: space-between; margin-bottom: 10px; }
-        .player-stats { display: flex; gap: 20px; margin-bottom: 10px; font-size: 1rem; }
-        .hand-cards { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; min-height: 80px; margin: 10px 0; }
-        .card { background: #f3b33d; padding: 8px 16px; border-radius: 30px; font-weight: bold; cursor: pointer; box-shadow: 0 3px 0 #a45d1a; display: inline-block; transition: 0.05s linear; }
-        .card.selected { background: #2ecc71; color: white; box-shadow: 0 0 0 2px white; transform: scale(0.97); }
-        .draw-btn { background: #3b8c3a; border: none; padding: 10px 25px; border-radius: 60px; color: white; font-weight: bold; font-size: 1rem; cursor: pointer; margin: 10px auto; display: block; width: 90%; max-width: 280px; }
-        .action-buttons { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 15px 0; }
-        .action-btn { background: #ffa047; border: none; padding: 10px 18px; border-radius: 50px; font-weight: bold; cursor: pointer; transition: 0.05s linear; }
-        .action-btn:active { transform: translateY(2px); }
-        .chat-section { background: #ecd9b4; border-radius: 36px; padding: 12px; margin-top: 16px; }
-        .chat-messages { background: #fff2df; border-radius: 28px; height: 150px; overflow-y: auto; padding: 12px; margin-bottom: 10px; font-size: 0.9rem; }
-        .chat-input-area { display: flex; gap: 8px; }
-        .chat-input { flex: 1; padding: 10px; border-radius: 50px; border: none; }
-        .send-btn { background: #f5a623; border: none; padding: 0 20px; border-radius: 50px; font-weight: bold; cursor: pointer; }
-        .gif-area { text-align: center; margin-top: 10px; font-size: 1.2rem; background: #ffefcf; border-radius: 30px; padding: 8px; }
-        .reset-btn { background: #e67e22; border: none; padding: 8px 20px; border-radius: 50px; font-weight: bold; cursor: pointer; margin-top: 15px; width: 100%; }
-        @media (max-width: 700px) { .players-area { grid-template-columns: 1fr; } .card { padding: 5px 12px; font-size: 0.8rem; } }
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background: linear-gradient(145deg, #0d4a1d, #1a6d2b); min-height: 100vh; padding: 15px; }
+        .main-container { max-width: 1400px; margin: 0 auto; display: flex; gap: 20px; flex-wrap: wrap; }
+        .game-area { flex: 3; min-width: 280px; background: #fef7e6; border-radius: 50px; padding: 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.5); }
+        .chat-area { flex: 1.2; min-width: 280px; background: #fcf0dd; border-radius: 50px; padding: 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.5); display: flex; flex-direction: column; gap: 12px; }
+        h1 { text-align: center; color: #d47a2a; font-size: 1.8rem; text-shadow: 2px 2px 0 #ffe0a3; margin-bottom: 10px; }
+        .welcome-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.92); display: flex; justify-content: center; align-items: center; z-index: 3000; animation: fadeOutWelcome 3.5s forwards; pointer-events: none; }
+        .welcome-card { background: linear-gradient(145deg, #ffefc0, #fde5b0); padding: 40px 60px; border-radius: 90px; text-align: center; animation: bounceWelcome 0.9s ease-out; border: 4px solid #d47a2a; box-shadow: 0 0 60px rgba(212,122,42,0.5); }
+        .welcome-card h1 { font-size: 2.8rem; color: #d47a2a; }
+        .welcome-card p { font-size: 1.3rem; color: #7b3f00; margin-top: 10px; }
+        @keyframes bounceWelcome { 0% { transform: scale(0.2) rotate(-10deg); opacity: 0; } 50% { transform: scale(1.1); } 100% { transform: scale(1); opacity: 1; } }
+        @keyframes fadeOutWelcome { 0% { opacity: 1; visibility: visible; } 85% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+        .join-panel { text-align: center; background: #fffae8; border-radius: 40px; padding: 25px; margin-bottom: 20px; }
+        .join-panel input { padding: 12px 20px; border-radius: 40px; border: 2px solid #f7b05e; font-size: 1rem; margin: 5px; width: 200px; background: white; }
+        .join-panel button { padding: 12px 25px; border-radius: 40px; border: none; font-size: 1rem; font-weight: bold; margin: 5px; cursor: pointer; background: #27ae60; color: white; box-shadow: 0 4px 0 #1a6b3b; transition: 0.05s linear; }
+        .join-panel button:active { transform: translateY(3px); box-shadow: 0 1px 0 #1a6b3b; }
+        .room-code { text-align: center; background: #ffecb3; padding: 8px; border-radius: 40px; margin-bottom: 10px; font-weight: bold; font-size: 0.95rem; }
+        .turn-box { text-align: center; background: linear-gradient(145deg, #d48a3a, #b8732a); color: white; padding: 12px; border-radius: 60px; margin-bottom: 15px; font-weight: bold; font-size: 1.1rem; box-shadow: inset 0 -3px 0 #8a5a1a; }
+        .status-bar { background: #2d2b1a; color: #ffefb0; padding: 8px 15px; border-radius: 30px; margin-bottom: 15px; text-align: center; font-size: 0.85rem; border: 1px solid #5a4a2a; }
+        .status-bar span { color: #ffd966; font-weight: bold; }
+        .players { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .player { background: #fff7e5; border-radius: 35px; padding: 15px; border: 3px solid #f7b05e; transition: 0.1s; }
+        .current { border: 4px solid #2ecc71; background: #f8fff0; box-shadow: 0 0 0 4px #f1c40f; }
+        .player-name { font-size: 1rem; font-weight: bold; display: flex; justify-content: space-between; margin-bottom: 8px; color: #7b3f00; }
+        .stats { display: flex; gap: 15px; margin-bottom: 8px; font-size: 0.85rem; }
+        .eggs { color: #e67e22; font-weight: bold; }
+        .chicks { color: #2ecc71; font-weight: bold; }
+        .hand { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 8px; min-height: 75px; }
+        .card { background: linear-gradient(145deg, #f3b33d, #e67e22); width: 55px; height: 75px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: bold; box-shadow: 0 5px 0 #a45d1a; text-align: center; cursor: pointer; transition: 0.05s linear; font-size: 0.65rem; color: #2c1a0a; }
+        .card span { font-size: 1.8rem; }
+        .card-back { background: linear-gradient(145deg, #2c5a2e, #1a3a1a); box-shadow: 0 4px 0 #0f2a0f; color: transparent; }
+        .card-back::after { content: "🐔"; color: #ffd966; font-size: 2rem; display: flex; align-items: center; justify-content: center; height: 100%; }
+        .card.selected { background: #2ecc71; color: white; box-shadow: 0 0 0 3px white, 0 5px 0 #1b8a4a; transform: scale(0.97); }
+        .actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 15px 0; }
+        .action-btn { background: #ffa047; border: none; padding: 8px 14px; border-radius: 40px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 0 #b4621a; transition: 0.05s linear; font-size: 0.75rem; color: #2c1a0a; }
+        .action-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #b4621a; }
+        .action-btn.discard { background: #e67e22; box-shadow: 0 4px 0 #a0551a; }
+        .reset-btn { background: #c0392b; color: white; width: 100%; padding: 10px; margin-top: 10px; box-shadow: 0 4px 0 #8a2a1f; }
+        .reset-btn:active { box-shadow: 0 1px 0 #8a2a1f; }
+        .game-log { background: #2d2b1a; color: #ffefb0; padding: 10px; border-radius: 25px; height: 110px; overflow-y: auto; font-size: 0.75rem; margin-top: 15px; border: 1px solid #5a4a2a; }
+        .defense-btn { background: #f1c40f; border: none; padding: 6px; border-radius: 40px; margin-top: 8px; width: 100%; cursor: pointer; font-weight: bold; font-size: 0.7rem; box-shadow: 0 3px 0 #b7950b; transition: 0.05s linear; }
+        .defense-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #b7950b; }
+        .chat-messages { background: #fff2df; border-radius: 30px; height: 280px; overflow-y: auto; padding: 15px; font-size: 0.85rem; border: 2px solid #e6cba0; }
+        .chat-message { background: #fff0d0; padding: 10px 14px; border-radius: 20px; margin-bottom: 8px; border-right: 4px solid #d47a2a; }
+        .chat-sender { font-weight: bold; color: #d47a2a; font-size: 0.8rem; }
+        .chat-time { font-size: 0.65rem; color: #999; margin-right: 6px; }
+        .chat-input-area { display: flex; gap: 10px; margin-top: 5px; }
+        .chat-input { flex: 1; padding: 12px; border-radius: 40px; border: 2px solid #e6cba0; background: white; font-size: 1rem; }
+        .send-btn { background: #f5a623; border: none; padding: 0 25px; border-radius: 40px; font-weight: bold; cursor: pointer; font-size: 1rem; box-shadow: 0 4px 0 #b87a1a; transition: 0.05s; }
+        .send-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #b87a1a; }
+        .gif-strip { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 8px; }
+        .gif-btn { background: #ff914d; border: none; padding: 6px 14px; border-radius: 40px; font-size: 0.8rem; cursor: pointer; font-weight: bold; box-shadow: 0 3px 0 #b86a1a; transition: 0.05s; }
+        .gif-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #b86a1a; }
+        .big-screen-message { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.88); color: #ffd966; font-size: 2.8rem; font-weight: bold; padding: 30px 50px; border-radius: 70px; text-align: center; z-index: 2500; animation: messagePop 1.2s forwards; backdrop-filter: blur(12px); border: 3px solid #ffd966; box-shadow: 0 0 60px rgba(255,215,0,0.3); min-width: 200px; }
+        @keyframes messagePop { 0% { opacity: 0; transform: translate(-50%,-50%) scale(0.2) rotate(-15deg); } 30% { transform: translate(-50%,-50%) scale(1.2) rotate(3deg); } 60% { transform: translate(-50%,-50%) scale(0.95) rotate(-2deg); } 80% { opacity: 1; } 100% { opacity: 0; visibility: hidden; transform: translate(-50%,-50%) scale(0.9); } }
+        .center-gif { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.85); color: #ffd966; font-size: 2.2rem; font-weight: bold; padding: 25px 45px; border-radius: 60px; text-align: center; z-index: 2000; animation: fadeOutGif 2.5s forwards; backdrop-filter: blur(10px); border: 2px solid #ffd966; }
+        @keyframes fadeOutGif { 0% { opacity: 1; transform: translate(-50%,-50%) scale(0.7); } 20% { transform: translate(-50%,-50%) scale(1.1); } 80% { opacity: 1; } 100% { opacity: 0; visibility: hidden; transform: translate(-50%,-50%) scale(0.9); } }
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); backdrop-filter: blur(6px); display: flex; justify-content: center; align-items: center; z-index: 4000; animation: modalFadeIn 0.3s ease-out; }
+        @keyframes modalFadeIn { 0% { opacity: 0; transform: scale(0.9); } 100% { opacity: 1; transform: scale(1); } }
+        .modal-box { background: linear-gradient(145deg, #fef7e6, #fcf0dd); padding: 30px 40px; border-radius: 60px; max-width: 450px; width: 90%; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.5); border: 3px solid #d47a2a; animation: modalBounce 0.5s ease-out; max-height: 80vh; overflow-y: auto; }
+        @keyframes modalBounce { 0% { transform: scale(0.5) rotate(-5deg); opacity: 0; } 60% { transform: scale(1.05) rotate(1deg); } 100% { transform: scale(1) rotate(0deg); opacity: 1; } }
+        .modal-box h3 { color: #d47a2a; font-size: 1.5rem; margin-bottom: 20px; }
+        .modal-btn { background: #ffa047; border: none; padding: 10px 20px; border-radius: 40px; margin: 6px; cursor: pointer; font-weight: bold; font-size: 0.95rem; box-shadow: 0 3px 0 #b4621a; transition: 0.05s; }
+        .modal-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #b4621a; }
+        .modal-btn.green { background: #27ae60; color: white; box-shadow: 0 3px 0 #1a6b3b; }
+        .modal-btn.red { background: #c0392b; color: white; box-shadow: 0 3px 0 #8a2a1f; }
+        .modal-btn.purple { background: #8e44ad; color: white; box-shadow: 0 3px 0 #6c3483; }
+        .modal-close { background: #7f8c8d; color: white; box-shadow: 0 3px 0 #5d6d7e; }
+        .modal-grid { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 15px 0; }
+        .modal-grid .modal-btn { flex: 1 0 auto; min-width: 80px; }
+        .modal-subtitle { color: #7b3f00; font-size: 0.9rem; margin-bottom: 10px; }
+        @media (max-width: 700px) { .card { width: 48px; height: 65px; } .card span { font-size: 1.4rem; } .action-btn { padding: 6px 12px; font-size: 0.7rem; } .big-screen-message { font-size: 1.8rem; padding: 20px 30px; white-space: normal; width: 85%; } .center-gif { font-size: 1.4rem; padding: 15px 25px; white-space: normal; width: 85%; } .modal-box { padding: 20px; } .modal-box h3 { font-size: 1.2rem; } }
     </style>
 </head>
 <body>
-<div class="game-container">
-    <div class="top-bar">
-        <div class="turn-box" id="turnText">نوبت: بازیکن 1</div>
-        <div class="egg-bank">🥚 تخم وسط: <span id="eggTokens">18</span></div>
-        <div class="emoji-strip">
-            <button class="emoji-btn" onclick="addEmoji('😂')">😂</button>
-            <button class="emoji-btn" onclick="addEmoji('🐔🔥')">🐔🔥</button>
-            <button class="emoji-btn" onclick="addEmoji('🤣💀')">🤣💀</button>
-            <button class="gif-btn" onclick="showRandomGif()">🎬 گیف</button>
+
+<div class="welcome-overlay" id="welcomeAnim">
+    <div class="welcome-card">
+        <h1>🐔 مرغ دونی 🐔</h1>
+        <p style="font-size:0.9rem; margin-top:8px;">طراحی شده توسط <strong>هومن فکری فرد</strong></p>
+    </div>
+</div>
+
+<div class="main-container" id="gameContainer" style="display:none;">
+    <div class="game-area">
+        <h1>🐔 مرغ دونی 🐔</h1>
+
+        <div class="join-panel" id="joinPanel">
+            <input type="text" id="playerName" placeholder="نام شما">
+            <input type="text" id="roomIdInput" placeholder="کد اتاق (برای ورود)">
+            <div>
+                <button id="createRoomBtn">✨ ساخت اتاق جدید</button>
+                <button id="joinRoomBtn">🚪 ورود به اتاق</button>
+            </div>
+            <div id="roomStatus" style="margin-top:10px; color:#7b3f00;"></div>
+        </div>
+
+        <div id="gamePanel" style="display:none;">
+            <div class="room-code">🏠 کد اتاق: <span id="roomCodeSpan">---</span></div>
+            <div class="turn-box" id="turnText">🎯 در انتظار شروع...</div>
+            
+            <div class="status-bar">📊 وضعیت: <span id="statusText">در حال اتصال...</span></div>
+
+            <div class="players" id="playersArea"></div>
+            <div id="actionsPanel" style="display:none;">
+                <div class="actions">
+                    <button class="action-btn" id="layBtn">🥚 تخم گذاری</button>
+                    <button class="action-btn" id="hatchBtn">🐥 جوجه کردن</button>
+                    <button class="action-btn" id="foxBtn">🦊 روباه</button>
+                    <button class="action-btn" id="snakeBtn">🐍 مار</button>
+                    <button class="action-btn" id="trapBtn">🎯 تله</button>
+                    <button class="action-btn" id="drawBtn">🎴 کشیدن کارت</button>
+                    <button class="action-btn discard" id="discardBtn">🗑️ باطل کردن</button>
+                    <button class="action-btn" id="endTurnBtn">⏹️ پایان نوبت</button>
+                    <button class="action-btn" id="bigMessageBtn" style="background:#8e44ad; color:white; box-shadow:0 4px 0 #6c3483;">📢 استیکر</button>
+                </div>
+            </div>
+            <button class="action-btn reset-btn" id="startGameBtn" style="display:none; background:#27ae60; color:white; box-shadow:0 4px 0 #1a6b3b;">🎮 شروع بازی</button>
+            <div class="game-log" id="gameLog"></div>
         </div>
     </div>
 
-    <div class="players-area" id="playersArea"></div>
-
-    <button class="draw-btn" id="drawCardBtn">🎴 کشیدن کارت (و پایان نوبت)</button>
-
-    <div class="action-buttons">
-        <button class="action-btn" id="layBtn">🥚 تخم گذاری</button>
-        <button class="action-btn" id="hatchBtn">🐥 جوجه کردن</button>
-        <button class="action-btn" id="foxBtn">🦊 روباه</button>
-        <button class="action-btn" id="snakeBtn">🐍 مار</button>
-        <button class="action-btn" id="trapBtn">🎯 تله</button>
-    </div>
-
-    <div class="chat-section">
+    <div class="chat-area">
+        <div style="text-align:center; font-weight:bold; font-size:1.1rem;">💬 چت</div>
         <div class="chat-messages" id="chatMessages">
-            <div>🐥 به بازی دو نفره مرغ دونی خوش آمدید! هر بازیکن نوبت خودش کارت انتخاب میکنه 😎</div>
+            <div class="chat-message"><span class="chat-sender">🐣 سیستم</span><span class="chat-time">همین الآن</span><br>به چت خوش آمدید!</div>
         </div>
         <div class="chat-input-area">
             <input type="text" class="chat-input" id="chatInput" placeholder="پیام بفرست...">
-            <button class="send-btn" id="sendBtn">📨 بفرست</button>
+            <button class="send-btn" id="sendBtn">📨</button>
         </div>
-        <div class="gif-area" id="gifArea">🎬 روی دکمه گیف بزن بخند!</div>
+        <div class="gif-strip">
+            <button class="gif-btn" onclick="showCenterGif('😂🐔 مرغ رقصون 🤣')">😂🐔</button>
+            <button class="gif-btn" onclick="showCenterGif('🎬 مرغ تخم طلا 🤯')">🥚🎬</button>
+            <button class="gif-btn" onclick="showCenterGif('🐓🤣 خروس کونگ فو')">🐓🤣</button>
+            <button class="gif-btn" onclick="showCenterGif('🦊 روباه فراری 🤣')">🦊💨</button>
+            <button class="gif-btn" onclick="showCenterGif('🐍 مار ترسیده 😂')">🐍😱</button>
+        </div>
+        <div class="gif-display" id="gifDisplay" onclick="randomCenterGif()" style="text-align:center; background:#ffefcf; border-radius:40px; padding:8px; cursor:pointer; font-weight:bold;">🎬 کلیک کن برای گیف خنده!</div>
     </div>
-
-    <button class="reset-btn" id="resetBtn">🔄 شروع بازی جدید (ریست کامل)</button>
 </div>
 
 <script>
-    // ---------- داده بازی دو نفره آنلاین ----------
-    let players = [
-        { name: "بازیکن 1 🐔", hand: [], eggs: 0, chicks: 0, id: "p1" },
-        { name: "بازیکن 2 🐓", hand: [], eggs: 0, chicks: 0, id: "p2" }
-    ];
-    let currentPlayer = 0;      // 0 یا 1
-    let eggTokens = 18;
-    let deck = [];
-    let discardPile = [];
-    let selectedCards = [];
-    let gameActive = true;
-    let waitingForAction = false;   // برای عملیات چند مرحله‌ای مثل مار/تله
+    // ===== انیمیشن ورود =====
+    setTimeout(() => {
+        let w = document.getElementById('welcomeAnim');
+        if(w) w.style.display = 'none';
+        document.getElementById('gameContainer').style.display = 'flex';
+    }, 3000);
 
-    // لیست گیف‌ها
-    const gifs = ["😂🐔 مرغ رقصون 🤣", "🎬 مرغ تخم طلا! 🤯", "🐓🤣 خروس کونگ فو", "😹 جوجه‌ها انقلاب کردن", "🦊 روباه فراری 🤣", "🐍 مار ترسیده 😂", "🔥 تخم‌مرغ سورپرایز 💥"];
-
-    // ---------- توابع کمکی دک ----------
-    function createDeck() {
-        let d = [];
-        for(let i=0;i<21;i++) d.push('مرغ');
-        for(let i=0;i<21;i++) d.push('خروس');
-        for(let i=0;i<12;i++) d.push('لانه');
-        for(let i=0;i<7;i++) d.push('روباه');
-        for(let i=0;i<3;i++) d.push('تله');
-        for(let i=0;i<2;i++) d.push('مار');
-        return shuffle(d);
+    // ===== صدا =====
+    function playClick() {
+        try {
+            let ctx = new (window.AudioContext || window.webkitAudioContext)();
+            let osc = ctx.createOscillator();
+            let gain = ctx.createGain();
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.frequency.value = 880;
+            gain.gain.value = 0.1;
+            osc.start();
+            gain.gain.exponentialRampToValueAtTime(0.00001, ctx.currentTime + 0.2);
+            osc.stop(ctx.currentTime + 0.15);
+        } catch(e) { console.log('صدا غیرفعال'); }
     }
 
-    function shuffle(arr) {
-        for(let i=arr.length-1;i>0;i--) { const j = Math.floor(Math.random()*(i+1)); [arr[i], arr[j]] = [arr[j], arr[i]]; }
-        return arr;
+    // ===== پیام و گیف =====
+    function showBigMessage(text, isExciting = false) {
+        let div = document.createElement('div');
+        div.className = 'big-screen-message';
+        if(isExciting) {
+            div.style.color = '#ff6b6b';
+            div.style.borderColor = '#ff6b6b';
+            div.style.boxShadow = '0 0 60px rgba(255, 100, 100, 0.5)';
+        }
+        div.innerHTML = text;
+        document.body.appendChild(div);
+        setTimeout(() => { if(div && div.remove) div.remove(); }, 1800);
+        playClick();
+    }
+    function showCenterGif(text) {
+        let div = document.createElement('div');
+        div.className = 'center-gif';
+        div.innerHTML = `🎬✨ ${text} ✨😂`;
+        document.body.appendChild(div);
+        setTimeout(() => { if(div && div.remove) div.remove(); }, 2500);
+        playClick();
+    }
+    function randomCenterGif() {
+        let g = ["😂🐔 مرغ رقصون 🤣","🎬 مرغ تخم طلا 🤯","🐓🤣 خروس کونگ فو","🦊 روباه فراری 🤣","🐍 مار ترسیده 😂","🔥 تخم سورپرایز 💥","🎉 جوجه‌ها جشن گرفتن"];
+        let r = g[Math.floor(Math.random() * g.length)];
+        showCenterGif(r);
     }
 
-    // ریست کامل
-    function resetGame() {
-        deck = createDeck();
-        discardPile = [];
-        eggTokens = 18;
-        currentPlayer = 0;
-        gameActive = true;
-        waitingForAction = false;
-        selectedCards = [];
-        players.forEach(p => {
-            p.hand = [];
-            p.eggs = 0;
-            p.chicks = 0;
-            for(let i=0;i<4;i++) if(deck.length) p.hand.push(deck.pop());
+    // ===== مودال =====
+    let modalElement = null;
+    function showModal(title, buttons, subtitle = '') {
+        closeModal();
+        let overlay = document.createElement('div');
+        overlay.className = 'modal-overlay';
+        overlay.id = 'modalOverlay';
+        let box = document.createElement('div');
+        box.className = 'modal-box';
+        let html = `<h3>${title}</h3>`;
+        if (subtitle) html += `<div class="modal-subtitle">${subtitle}</div>`;
+        html += `<div class="modal-grid">`;
+        buttons.forEach(b => {
+            const btnClass = b.class || '';
+            html += `<button class="modal-btn ${btnClass}" onclick="(function(){${b.action.toString()}})()">${b.text}</button>`;
         });
-        addChatMessage("🎉 بازی جدید شروع شد! هر بازیکن نوبت خودش کارت هاش رو میبینه و عملیات انجام میده.", "🐣");
-        addChatMessage(`🔥 نوبت: ${players[currentPlayer].name}`, "🎯");
-        render();
+        html += `<button class="modal-btn modal-close" onclick="closeModal()">❌ بستن</button>`;
+        html += `</div>`;
+        box.innerHTML = html;
+        overlay.appendChild(box);
+        document.body.appendChild(overlay);
+        modalElement = overlay;
+        setTimeout(() => {
+            let btns = overlay.querySelectorAll('.modal-btn:not(.modal-close)');
+            btns.forEach((btn, idx) => {
+                btn.onclick = () => { buttons[idx].action(); };
+            });
+            let close = overlay.querySelector('.modal-close');
+            if(close) close.onclick = closeModal;
+        }, 10);
+    }
+    function closeModal() {
+        if(modalElement) { modalElement.remove(); modalElement = null; }
     }
 
-    // پر کردن دست به 4 کارت بعد از عملیات
-    function refillHand() {
-        const p = players[currentPlayer];
-        while(p.hand.length < 4 && deck.length > 0) p.hand.push(deck.pop());
-        if(deck.length === 0 && discardPile.length) {
-            deck = shuffle([...discardPile]);
-            discardPile = [];
-            addChatMessage("📚 دسته کارت دوباره پر شد!", "🃏");
+    // ===== استیکر =====
+    function showCustomMessage() {
+        let stickers = [
+            { emoji: '🎉', text: 'تبریک میگم!' },
+            { emoji: '🔥', text: 'عالی بود!' },
+            { emoji: '😱', text: 'وااای چه بازی!' },
+            { emoji: '😂', text: 'خندیدم!' },
+            { emoji: '💪', text: 'قوی!' },
+            { emoji: '🤯', text: 'منفجر شدم!' },
+            { emoji: '🐔', text: 'مرغ برنده!' },
+            { emoji: '🦊', text: 'روباه حیله‌گر!' },
+            { emoji: '🎯', text: 'هدف گرفتم!' },
+            { emoji: '❤️', text: 'دوستت دارم!' }
+        ];
+        let btns = stickers.map(s => ({ 
+            text: `${s.emoji} ${s.text}`, 
+            class: 'purple',
+            action: () => { 
+                let msg = `${s.emoji} ${s.text}`;
+                addChatMessage(myName || 'شما', msg);
+                showBigMessage(msg, true);
+                if (socket && roomId) {
+                    socket.emit('chatMessage', { roomId, message: msg });
+                }
+                closeModal();
+            } 
+        }));
+        showModal('📢 استیکر', btns);
+    }
+
+    // ===== بازی آنلاین =====
+    let socket = null;
+    let roomId = null;
+    let myId = null;
+    let myName = '';
+    let selectedCard = null;
+    let gameState = null;
+
+    function updateStatus(text) {
+        const el = document.getElementById('statusText');
+        if (el) el.innerHTML = text;
+    }
+
+    function addLog(msg) {
+        const logDiv = document.getElementById('gameLog');
+        if (logDiv) {
+            logDiv.innerHTML += `<div>🐔 ${msg}</div>`;
+            logDiv.scrollTop = logDiv.scrollHeight;
         }
+        console.log(msg);
+        playClick();
     }
 
-    // پایان نوبت (تغییر بازیکن)
-    function endTurn() {
-        selectedCards = [];
-        waitingForAction = false;
-        // برنده رو بررسی کن
-        for(let p of players) {
-            if(p.chicks >= 3) {
-                gameActive = false;
-                addChatMessage(`🏆🏆🏆 برنده نهایی: ${p.name} با 3 جوجه! 🎉🥇`, "🏆");
-                render();
-                return;
-            }
-        }
-        currentPlayer = (currentPlayer + 1) % 2;
-        addChatMessage(`🔄 نوبت به ${players[currentPlayer].name} رسید. کارت های خود را انتخاب کنید.`, "🐔");
-        render();
-    }
-
-    // رندر کردن صفحه (هر بازیکن فقط کارت‌های خودش رو میبینه)
-    function render() {
-        const container = document.getElementById('playersArea');
-        container.innerHTML = '';
-        for(let i=0;i<players.length;i++) {
-            const p = players[i];
-            const isCurrent = (gameActive && currentPlayer === i);
-            const div = document.createElement('div');
-            div.className = `player-card ${isCurrent ? 'current-turn' : ''}`;
-            
-            let handHtml = '';
-            if(gameActive && currentPlayer === i) {
-                // فقط بازیکن فعلی کارت های خودش رو میبینه و میتونه انتخاب کنه
-                handHtml = p.hand.map(card => 
-                    `<div class="card ${selectedCards.includes(card) ? 'selected' : ''}" onclick="toggleSelectedCard('${card}')">${getCardIcon(card)} ${card}</div>`
-                ).join('');
+    function connectSocket() {
+        if (socket) return;
+        socket = io();
+        
+        socket.on('connect', () => { 
+            myId = socket.id; 
+            updateStatus('✅ متصل به سرور');
+            document.getElementById('roomStatus').innerHTML = '✅ متصل به سرور';
+            addLog('✅ به سرور متصل شدی!');
+        });
+        
+        socket.on('connect_error', () => {
+            updateStatus('❌ اتصال قطع شد!');
+            document.getElementById('roomStatus').innerHTML = '❌ مشکل در اتصال به سرور';
+        });
+        
+        socket.on('roomCreated', (data) => {
+            roomId = data.roomId;
+            document.getElementById('roomCodeSpan').innerText = roomId;
+            document.getElementById('roomStatus').innerHTML = `✅ اتاق ${roomId} ساخته شد!`;
+            updateStatus(`🏠 اتاق ${roomId} - منتظر بازیکنان`);
+            document.getElementById('gamePanel').style.display = 'block';
+            document.getElementById('joinPanel').style.display = 'none';
+            document.getElementById('actionsPanel').style.display = 'none';
+            addLog(`🏠 اتاق ${roomId} ساخته شد`);
+        });
+        
+        socket.on('roomUpdate', (room) => {
+            renderRoom(room);
+            const me = room.players.find(p => p.id === myId);
+            if (me && room.host === myId && room.players.length >= 2) {
+                document.getElementById('startGameBtn').style.display = 'block';
+                updateStatus(`👥 ${room.players.length} بازیکن - آماده شروع`);
             } else {
-                // برای بازیکن دیگر یا وقتی بازی تمومه: علامت سوال
-                handHtml = p.hand.map(() => `<div class="card">❓ ❓</div>`).join('');
+                document.getElementById('startGameBtn').style.display = 'none';
+                updateStatus(`👥 ${room.players.length} بازیکن - منتظر دیگران`);
             }
-            
+        });
+        
+        socket.on('gameState', (state) => {
+            gameState = state;
+            renderGame(state);
+            const me = state.players.find(p => p.id === myId);
+            if (me && state.currentTurn === myId && !state.winner) {
+                document.getElementById('actionsPanel').style.display = 'block';
+                updateStatus(`🎯 نوبت شما - ${me.hand.length} کارت`);
+            } else {
+                document.getElementById('actionsPanel').style.display = 'none';
+                if (state.winner) {
+                    const winner = state.players.find(p => p.id === state.winner);
+                    updateStatus(`🏆 برنده: ${winner ? winner.name : '...'} 🏆`);
+                } else {
+                    const current = state.players.find(p => p.id === state.currentTurn);
+                    updateStatus(`🎯 نوبت: ${current ? current.name : '...'}`);
+                }
+            }
+            if (state.winner) {
+                const winner = state.players.find(p => p.id === state.winner);
+                showBigMessage(`🏆 برنده: ${winner ? winner.name : '...'} 🏆`);
+            }
+        });
+        
+        socket.on('roomError', (msg) => { alert(msg); });
+        socket.on('chatMessage', (data) => {
+            addChatMessage(data.sender, data.message, data.time);
+        });
+        socket.on('actionDone', (data) => {
+            addChatMessage('🎮 سیستم', `${data.player} ${data.action}`);
+            showBigMessage(`🎮 ${data.player} ${data.action}`, false);
+        });
+    }
+
+    function createRoom() {
+        let name = document.getElementById('playerName').value.trim();
+        if (!name) { alert('نام خود را وارد کن'); return; }
+        myName = name;
+        if (!socket) connectSocket();
+        let roomCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+        setTimeout(() => {
+            socket.emit('createRoom', { roomId: roomCode, playerName: name });
+            document.getElementById('joinPanel').style.display = 'none';
+            document.getElementById('gamePanel').style.display = 'block';
+            document.getElementById('roomCodeSpan').innerText = roomCode;
+        }, 300);
+    }
+
+    function joinRoom() {
+        let name = document.getElementById('playerName').value.trim();
+        let code = document.getElementById('roomIdInput').value.trim().toUpperCase();
+        if (!name || !code) { alert('نام و کد اتاق را وارد کن'); return; }
+        myName = name;
+        if (!socket) connectSocket();
+        setTimeout(() => {
+            socket.emit('joinRoom', { roomId: code, playerName: name });
+            roomId = code;
+            document.getElementById('joinPanel').style.display = 'none';
+            document.getElementById('gamePanel').style.display = 'block';
+            document.getElementById('roomCodeSpan').innerText = code;
+            document.getElementById('roomStatus').innerHTML = `✅ به اتاق ${code} پیوستی!`;
+            addLog(`🚪 به اتاق ${code} پیوستی`);
+        }, 300);
+    }
+
+    function startGame() {
+        socket.emit('startGame', { roomId });
+        document.getElementById('startGameBtn').style.display = 'none';
+        updateStatus('🎮 بازی شروع شد!');
+        addLog('🎮 بازی شروع شد!');
+    }
+
+    function renderRoom(room) {
+        let container = document.getElementById('playersArea');
+        container.innerHTML = '';
+        room.players.forEach(p => {
+            let div = document.createElement('div');
+            div.className = 'player';
+            div.innerHTML = `<div class="player-name"><span>${p.name} ${p.id === myId ? '👈' : ''}</span></div>`;
+            container.appendChild(div);
+        });
+    }
+
+    function renderGame(state) {
+        let container = document.getElementById('playersArea');
+        container.innerHTML = '';
+        state.players.forEach(p => {
+            let isCurrent = state.currentTurn === p.id;
+            let div = document.createElement('div');
+            div.className = `player ${isCurrent ? 'current' : ''}`;
+            let handHtml = '';
+            if (p.id === myId && state.currentTurn === myId && !state.winner) {
+                handHtml = p.hand.map(c => {
+                    const isSelected = (selectedCard === c);
+                    return `<div class="card ${isSelected ? 'selected' : ''}" onclick="selectCard('${c}')"><span>${getIcon(c)}</span><br>${c}</div>`;
+                }).join('');
+            } else {
+                handHtml = p.hand.map(() => `<div class="card card-back"></div>`).join('');
+            }
             div.innerHTML = `
-                <div class="player-name">
-                    <span>${p.name}</span>
-                    <span>🃏 ${p.hand.length}</span>
-                </div>
-                <div class="player-stats">
-                    <span>🥚 تخم: ${p.eggs}</span>
-                    <span>🐥 جوجه: ${p.chicks}</span>
-                </div>
-                <div class="hand-cards">${handHtml}</div>
+                <div class="player-name"><span>${p.name} ${p.id === myId ? '(شما)' : ''}</span><span>🃏 ${p.hand.length}</span></div>
+                <div class="stats"><span class="eggs">🥚 ${p.eggs}</span><span class="chicks">🐥 ${p.chicks}</span></div>
+                <div class="hand">${handHtml}</div>
             `;
             container.appendChild(div);
-        }
-        document.getElementById('turnText').innerHTML = gameActive ? `نوبت: ${players[currentPlayer].name}` : "🏁 بازی تمام شد!";
-        document.getElementById('eggTokens').innerText = eggTokens;
+        });
+        document.getElementById('turnText').innerHTML = state.winner ? '🏁 بازی تمام شد!' : `🎯 نوبت: ${state.players.find(p => p.id === state.currentTurn)?.name || '...'}`;
     }
 
-    function getCardIcon(card) {
-        const map = {'مرغ':'🐔','خروس':'🐓','لانه':'🪹','روباه':'🦊','مار':'🐍','تله':'🎯'};
-        return map[card] || '🃏';
+    function getIcon(c) {
+        return { 'مرغ':'🐔','خروس':'🐓','لانه':'🪹','روباه':'🦊','مار':'🐍','تله':'🎯' }[c] || '🃏';
     }
 
-    // انتخاب/لغو کارت
-    window.toggleSelectedCard = function(card) {
-        if(!gameActive || waitingForAction) return;
-        if(currentPlayer === undefined) return;
-        const idx = selectedCards.indexOf(card);
-        if(idx === -1) selectedCards.push(card);
-        else selectedCards.splice(idx,1);
-        render();
-    };
-
-    // کشیدن کارت و بلافاصله پایان نوبت (طبق قانون اصلی)
-    function drawAndEndTurn() {
-        if(!gameActive) { addChatMessage("بازی تموم شده، ریست کن!", "⚠️"); return; }
-        if(waitingForAction) { addChatMessage("اول عملیات جاری رو تموم کن!", "⚠️"); return; }
-        const player = players[currentPlayer];
-        if(deck.length === 0) {
-            if(discardPile.length) {
-                deck = shuffle([...discardPile]);
-                discardPile = [];
-                addChatMessage("📚 دسته کارت دوباره پر شد!", "🎴");
-            } else {
-                addChatMessage("هیچ کارتی در دسته نیست!", "⚠️");
-                return;
-            }
-        }
-        const newCard = deck.pop();
-        player.hand.push(newCard);
-        addChatMessage(`${player.name} یک کارت ${newCard} کشید و نوبتش تمام شد! 🃏`, "🎴");
-        // بعد از کشیدن کارت، نوبت عوض می‌شود
-        endTurn();
-        render();
-    }
-
-    // عملیات تخم گذاری (نیاز به مرغ+خروس+لانه)
-    function layEgg() {
-        if(!gameActive || waitingForAction) { addChatMessage("نوبت تو نیست یا بازی تموم!", "⚠️"); return; }
-        const need = ['مرغ','خروس','لانه'];
-        const ok = need.every(c => selectedCards.filter(s=>s===c).length >= 1);
-        if(ok && selectedCards.length === 3 && eggTokens > 0) {
-            need.forEach(c => {
-                const idx = players[currentPlayer].hand.indexOf(c);
-                if(idx !== -1) players[currentPlayer].hand.splice(idx,1);
-            });
-            players[currentPlayer].eggs++;
-            eggTokens--;
-            addChatMessage(`${players[currentPlayer].name} 🥚 یک تخم مرغ گذاشت!`, "🥚✨");
-            selectedCards = [];
-            refillHand();
-            endTurn();
+    function selectCard(c) {
+        playClick();
+        if (selectedCard === c) {
+            selectedCard = null;
         } else {
-            addChatMessage("❌ باید یک مرغ + یک خروس + یک لانه رو با هم انتخاب کنی!", "⚠️");
+            selectedCard = c;
         }
-        render();
+        socket.emit('getGameState', { roomId });
     }
 
-    // جوجه کردن: ۲ مرغ + یک تخم مرغ داشته باشی
+    function addChatMessage(sender, msg, time) {
+        let chatDiv = document.getElementById('chatMessages');
+        chatDiv.innerHTML += `<div class="chat-message"><span class="chat-sender">${sender}</span><span class="chat-time">${time || new Date().toLocaleTimeString()}</span><br>${msg}</div>`;
+        chatDiv.scrollTop = chatDiv.scrollHeight;
+    }
+
+    function sendChat() {
+        let input = document.getElementById('chatInput');
+        let msg = input.value.trim();
+        if (msg) {
+            socket.emit('chatMessage', { roomId, message: msg });
+            input.value = '';
+        }
+    }
+
+    function sendAction(action, data, actionName) {
+        if (!socket) { addLog('❌ به سرور متصل نیستی!'); return; }
+        if (!roomId) { addLog('❌ هنوز وارد اتاق نشدی!'); return; }
+        socket.emit('gameAction', { roomId, action, data });
+        selectedCard = null;
+        if (actionName) {
+            socket.emit('actionDone', { roomId, player: myName, action: actionName });
+            addLog(`✅ ${actionName}`);
+        }
+    }
+
+    // ===== توابع اکشن با مودال =====
+    function layEgg() {
+        sendAction('lay', null, 'تخم گذاشت 🥚');
+    }
+
     function hatch() {
-        if(!gameActive || waitingForAction) { addChatMessage("نوبت تو نیست!", "⚠️"); return; }
-        const hens = selectedCards.filter(c=>c==='مرغ').length;
-        if(hens >= 2 && players[currentPlayer].eggs > 0) {
-            for(let i=0;i<2;i++) {
-                const idx = players[currentPlayer].hand.indexOf('مرغ');
-                if(idx !== -1) players[currentPlayer].hand.splice(idx,1);
-            }
-            players[currentPlayer].eggs--;
-            players[currentPlayer].chicks++;
-            addChatMessage(`${players[currentPlayer].name} 🐥 یک جوجه به دنیا آورد! 🐣`, "🐥💛");
-            selectedCards = [];
-            refillHand();
-            endTurn();
-        } else { addChatMessage("❌ نیاز به ۲ کارت مرغ و حداقل یک تخم مرغ!", "⚠️"); }
-        render();
+        sendAction('hatch', null, 'جوجه کرد 🐥');
     }
 
-    // روباه: فقط یک کارت روباه نیاز داره و یک تخم از حریف میدزدی
     function foxAttack() {
-        if(!gameActive || waitingForAction) return;
-        if(!selectedCards.includes('روباه')) { addChatMessage("باید کارت روباه رو انتخاب کنی!", "🦊"); return; }
-        const opponent = currentPlayer === 0 ? 1 : 0;
-        if(players[opponent].eggs === 0) { addChatMessage("حریف تخم مرغی برای دزدیدن نداره!", "🦊❌"); return; }
-        // حذف روباه از دست
-        const foxIdx = players[currentPlayer].hand.indexOf('روباه');
-        if(foxIdx !== -1) players[currentPlayer].hand.splice(foxIdx,1);
-        players[opponent].eggs--;
-        players[currentPlayer].eggs++;
-        addChatMessage(`${players[currentPlayer].name} 🦊 یک تخم مرغ از ${players[opponent].name} دزدید! 😂`, "🦊💨");
-        selectedCards = [];
-        refillHand();
-        endTurn();
-        render();
-    }
-
-    // مار: نیاز به کارت مار، حریف رو انتخاب میکنی و ۱ یا ۲ تخم میشکنه
-    function snakeAttack() {
-        if(!gameActive || waitingForAction) return;
-        if(!selectedCards.includes('مار')) { addChatMessage("باید کارت مار رو انتخاب کنی!", "🐍"); return; }
-        const opponent = currentPlayer === 0 ? 1 : 0;
-        if(players[opponent].eggs === 0) { addChatMessage("حریف تخم مرغی برای شکستن نداره!", "🐍❌"); return; }
-        let count = prompt("چند تخم مرغ رو میخوای با مار بشکنی؟ (۱ یا ۲)", "1");
-        count = Math.min(2, Math.max(1, parseInt(count)||1));
-        const snakeIdx = players[currentPlayer].hand.indexOf('مار');
-        if(snakeIdx !== -1) players[currentPlayer].hand.splice(snakeIdx,1);
-        const broken = Math.min(players[opponent].eggs, count);
-        players[opponent].eggs -= broken;
-        eggTokens += broken;
-        addChatMessage(`${players[currentPlayer].name} 🐍 ${broken} تخم مرغ ${players[opponent].name} رو شکست! 💥🤯`, "🐍💢");
-        selectedCards = [];
-        refillHand();
-        endTurn();
-        render();
-    }
-
-    // تله: کارت تله رو حذف میکنی و یک کارت حیوانی از دست حریف حذف میشه
-    function trapAction() {
-        if(!gameActive || waitingForAction) return;
-        if(!selectedCards.includes('تله')) { addChatMessage("کارت تله رو انتخاب کن!", "🎯"); return; }
-        const opponent = currentPlayer === 0 ? 1 : 0;
-        const animals = players[opponent].hand.filter(c => ['مرغ','خروس','روباه','مار'].includes(c));
-        if(animals.length === 0) { addChatMessage("حریف هیچ کارت حیوانی برای حذف کردن نداره!", "🎯❌"); return; }
-        let choice = prompt(`کدوم کارت حیوانی ${players[opponent].name} رو حذف کنیم؟\n${animals.join(', ')}`, animals[0]);
-        if(!animals.includes(choice)) choice = animals[0];
-        const trapIdx = players[currentPlayer].hand.indexOf('تله');
-        if(trapIdx !== -1) players[currentPlayer].hand.splice(trapIdx,1);
-        const remIdx = players[opponent].hand.indexOf(choice);
-        if(remIdx !== -1) {
-            const removed = players[opponent].hand.splice(remIdx,1)[0];
-            discardPile.push(removed);
-            addChatMessage(`${players[currentPlayer].name} با تله کارت ${removed} رو از دست ${players[opponent].name} خارج کرد! 🎯🧨`, "🎯");
+        if (!gameState) {
+            addLog('⏳ در حال دریافت وضعیت...');
+            socket.emit('getGameState', { roomId });
+            setTimeout(() => { if (gameState) foxAttack(); }, 500);
+            return;
         }
-        selectedCards = [];
-        refillHand();
-        endTurn();
-        render();
+        const others = gameState.players.filter(p => p.id !== myId && p.eggs > 0);
+        if (others.length === 0) {
+            addLog('❌ هیچ بازیکنی تخم ندارد!');
+            showBigMessage('❌ هیچ بازیکنی تخم ندارد!', true);
+            return;
+        }
+        let btns = others.map(p => ({
+            text: `${p.name} (🥚 ${p.eggs})`,
+            class: 'green',
+            action: () => {
+                sendAction('fox', { target: p.id }, `با روباه به ${p.name} حمله کرد 🦊`);
+                closeModal();
+            }
+        }));
+        showModal('🦊 به کدام بازیکن حمله کنی؟', btns, 'انتخاب کن تا روباه بهش حمله کنه');
     }
 
-    // ---------- چت و گیف ----------
-    function addChatMessage(msg, sender = "🐣") {
-        const container = document.getElementById('chatMessages');
-        const time = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
-        const div = document.createElement('div');
-        div.innerHTML = `<b>${sender}</b> <span style="color:#836e46;">${time}</span><br>💬 ${msg}`;
-        container.appendChild(div);
-        div.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    function snakeAttack() {
+        if (!gameState) {
+            addLog('⏳ در حال دریافت وضعیت...');
+            socket.emit('getGameState', { roomId });
+            setTimeout(() => { if (gameState) snakeAttack(); }, 500);
+            return;
+        }
+        const others = gameState.players.filter(p => p.id !== myId && p.eggs > 0);
+        if (others.length === 0) {
+            addLog('❌ هیچ بازیکنی تخم ندارد!');
+            showBigMessage('❌ هیچ بازیکنی تخم ندارد!', true);
+            return;
+        }
+        let btns = others.map(p => ({
+            text: `${p.name} (🥚 ${p.eggs})`,
+            class: 'green',
+            action: () => {
+                closeModal();
+                let cntBtns = [
+                    { text: '💔 ۱ تخم', class: 'green', action: () => {
+                        sendAction('snake', { target: p.id, count: 1 }, `${p.name} را با مار زد 🐍 (۱ تخم)`);
+                        closeModal();
+                    }},
+                    { text: '💔💔 ۲ تخم', class: 'red', action: () => {
+                        sendAction('snake', { target: p.id, count: 2 }, `${p.name} را با مار زد 🐍 (۲ تخم)`);
+                        closeModal();
+                    }}
+                ];
+                showModal(`🐍 برای ${p.name} چند تخم بشکنی؟`, cntBtns);
+            }
+        }));
+        showModal('🐍 به کدام بازیکن حمله کنی؟', btns, 'انتخاب کن تا مار بهش حمله کنه');
     }
 
-    window.addEmoji = function(emoji) {
-        const cur = players[currentPlayer]?.name || "بازیکن";
-        addChatMessage(`${emoji} ${emoji} ${emoji} (خنده دار) 😂`, cur);
-    };
-
-    window.showRandomGif = function() {
-        const gif = gifs[Math.floor(Math.random() * gifs.length)];
-        document.getElementById('gifArea').innerHTML = `🎬✨ ${gif} ✨😂`;
-        addChatMessage(`🎬 گیف خنده: ${gif} 😂😆`, "🎬");
-        setTimeout(() => {
-            document.getElementById('gifArea').innerHTML = "🎬 روی دکمه گیف بزن بخند!";
-        }, 4000);
-    };
-
-    function sendMessage() {
-        const input = document.getElementById('chatInput');
-        const txt = input.value.trim();
-        if(!txt) return;
-        const curName = players[currentPlayer]?.name || "بازیکن";
-        addChatMessage(txt, curName);
-        input.value = '';
+    function trapAction() {
+        if (!gameState) {
+            addLog('⏳ در حال دریافت وضعیت...');
+            socket.emit('getGameState', { roomId });
+            setTimeout(() => { if (gameState) trapAction(); }, 500);
+            return;
+        }
+        const others = gameState.players.filter(p => p.id !== myId);
+        let hasAnimal = others.filter(p => p.hand.some(c => ['مرغ','خروس','روباه','مار'].includes(c)));
+        if (hasAnimal.length === 0) {
+            addLog('❌ هیچ بازیکنی کارت حیوانی ندارد!');
+            showBigMessage('❌ هیچ بازیکنی کارت حیوانی ندارد!', true);
+            return;
+        }
+        let btns = hasAnimal.map(p => ({
+            text: `${p.name} (${p.hand.filter(c => ['مرغ','خروس','روباه','مار'].includes(c)).length} کارت)`,
+            class: 'green',
+            action: () => {
+                closeModal();
+                let animals = p.hand.filter(c => ['مرغ','خروس','روباه','مار'].includes(c));
+                if (animals.length === 0) {
+                    addLog('❌ این بازیکن کارت حیوانی ندارد!');
+                    showModal('🎯 کارت ${p.name} را حذف کنی؟', [{ text: '❌ بازگشت', class: 'red', action: () => { closeModal(); } }]);
+                    return;
+                }
+                let animalBtns = animals.map(c => ({
+                    text: `${getIcon(c)} ${c}`,
+                    class: 'purple',
+                    action: () => {
+                        sendAction('trap', { target: p.id, card: c }, `کارت ${c} را از ${p.name} حذف کرد 🎯`);
+                        closeModal();
+                    }
+                }));
+                showModal(`🎯 کارت ${p.name} را حذف کنی؟`, animalBtns, 'یک کارت حیوانی از دست حریف حذف کن');
+            }
+        }));
+        showModal('🎯 به کدام بازیکن تله بزنی؟', btns, 'انتخاب کن تا تله رو بندازی');
     }
 
-    // ---------- اتصال دکمه‌ها و مقداردهی اولیه ----------
-    document.getElementById('drawCardBtn').onclick = drawAndEndTurn;
+    function drawCard() {
+        sendAction('draw', null, 'کارت کشید 🎴');
+    }
+
+    function discardCard() {
+        if (!selectedCard) {
+            addLog('❌ ابتدا یک کارت را انتخاب کنید!');
+            showBigMessage('❌ یک کارت انتخاب کن!', true);
+            return;
+        }
+        const card = selectedCard;
+        sendAction('discard', { card: card }, 'کارت ' + card + ' را باطل کرد 🗑️');
+        selectedCard = null;
+    }
+
+    function endTurnManually() {
+        sendAction('endTurn', null, 'نوبت را تمام کرد ⏹️');
+    }
+
+    // ===== اتصال دکمه‌ها =====
+    document.getElementById('createRoomBtn').onclick = createRoom;
+    document.getElementById('joinRoomBtn').onclick = joinRoom;
+    document.getElementById('startGameBtn').onclick = startGame;
     document.getElementById('layBtn').onclick = layEgg;
     document.getElementById('hatchBtn').onclick = hatch;
     document.getElementById('foxBtn').onclick = foxAttack;
     document.getElementById('snakeBtn').onclick = snakeAttack;
     document.getElementById('trapBtn').onclick = trapAction;
-    document.getElementById('sendBtn').onclick = sendMessage;
-    document.getElementById('resetBtn').onclick = () => resetGame();
-    document.getElementById('chatInput').onkeypress = (e) => { if(e.key === 'Enter') sendMessage(); };
+    document.getElementById('drawBtn').onclick = drawCard;
+    document.getElementById('discardBtn').onclick = discardCard;
+    document.getElementById('endTurnBtn').onclick = endTurnManually;
+    document.getElementById('bigMessageBtn').onclick = showCustomMessage;
+    document.getElementById('sendBtn').onclick = sendChat;
+    document.getElementById('chatInput').addEventListener('keypress', (e) => { if(e.key === 'Enter') sendChat(); });
 
-    // شروع بازی
-    resetGame();
+    setTimeout(() => {
+        let w = document.getElementById('welcomeAnim');
+        if(w) w.style.display = 'none';
+        document.getElementById('gameContainer').style.display = 'block';
+    }, 2800);
+
+    connectSocket();
 </script>
 </body>
 </html>
